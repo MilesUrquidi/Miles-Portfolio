@@ -1,10 +1,10 @@
 "use client"
 
 import Image from "next/image"
-import { useEffect, useState, useRef, useCallback } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useTheme } from "next-themes"
 import { motion, AnimatePresence } from "framer-motion"
-import type { SpotifyData, SpotifyTrack } from "@/types"
+import type { SpotifyData } from "@/types"
 
 function formatTime(ms: number) {
   const totalSeconds = Math.floor(ms / 1000)
@@ -26,7 +26,7 @@ function SoundBars({ small = false, dark = true }: { small?: boolean; dark?: boo
           style={{
             width: `${barW}px`,
             backgroundColor: color,
-            height: "40%",
+            height: "100%",
             animation: `sound-bar ${dur}s ease-in-out infinite ${i * 0.12}s`,
           }}
         />
@@ -59,13 +59,12 @@ const MOBILE_SIDE_MARGIN = 32
 
 export default function SpotifyNowPlaying() {
   const [data, setData] = useState<SpotifyData | null>(null)
-  const [interpolatedProgress, setInterpolatedProgress] = useState(0)
+  const [fetchedAt, setFetchedAt] = useState(0)
+  const [now, setNow] = useState(0)
   const [imgError, setImgError] = useState(false)
   const [prevImgError, setPrevImgError] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [hovered, setHovered] = useState(false)
-  const fetchedAtRef = useRef(0)
-  const animFrameRef = useRef<number | null>(null)
   const dockRef = useRef<HTMLDivElement | null>(null)
   const { resolvedTheme } = useTheme()
   const isDark = resolvedTheme === "dark"
@@ -80,18 +79,6 @@ export default function SpotifyNowPlaying() {
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [expanded])
 
-  const startProgressInterpolation = useCallback((track: SpotifyTrack, fetchedAt: number) => {
-    function tick() {
-      if (!track.isPlaying || !track.progressMs || !track.durationMs) return
-      const elapsed = Date.now() - fetchedAt
-      const current = Math.min(track.progressMs + elapsed, track.durationMs)
-      setInterpolatedProgress(current)
-      animFrameRef.current = requestAnimationFrame(tick)
-    }
-    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
-    tick()
-  }, [])
-
   useEffect(() => {
     async function fetchNowPlaying() {
       try {
@@ -101,13 +88,8 @@ export default function SpotifyNowPlaying() {
           setData(result)
           setImgError(false)
           setPrevImgError(false)
-          fetchedAtRef.current = Date.now()
-          if (result.current.isPlaying && result.current.progressMs) {
-            setInterpolatedProgress(result.current.progressMs)
-            startProgressInterpolation(result.current, Date.now())
-          } else {
-            setInterpolatedProgress(result.current.progressMs ?? 0)
-          }
+          setFetchedAt(Date.now())
+          setNow(Date.now())
         }
       } catch {
         // silently fail
@@ -115,17 +97,24 @@ export default function SpotifyNowPlaying() {
     }
     fetchNowPlaying()
     const interval = setInterval(fetchNowPlaying, 15000)
-    return () => {
-      clearInterval(interval)
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
-    }
-  }, [startProgressInterpolation])
+    return () => clearInterval(interval)
+  }, [])
+
+  const isPlaying = data?.current.isPlaying ?? false
+
+  // The timer only shows whole seconds, so one update per second is enough.
+  useEffect(() => {
+    if (!isPlaying) return
+    const interval = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(interval)
+  }, [isPlaying])
 
   if (!data || (!data.current.isPlaying && !data.current.title)) return null
 
   const { current, previous } = data
-  const progress = current.isPlaying ? interpolatedProgress : (current.progressMs ?? 0)
   const duration = current.durationMs ?? 0
+  const elapsed = current.isPlaying ? Math.max(now - fetchedAt, 0) : 0
+  const progress = Math.min((current.progressMs ?? 0) + elapsed, duration)
   const progressPercent = duration > 0 ? (progress / duration) * 100 : 0
 
   const dockBg = isDark
@@ -280,7 +269,7 @@ export default function SpotifyNowPlaying() {
                   transition={springTransition}
                 >
                   <div className={`flex-1 h-[3px] rounded-full overflow-hidden ${progressTrack}`}>
-                    <div className={`h-full rounded-full ${progressFill}`} style={{ width: `${Math.min(progressPercent, 100)}%`, transition: "width 1s linear" }} />
+                    <div className={`h-full w-full rounded-full ${progressFill}`} style={{ transform: `translateX(${Math.min(progressPercent, 100) - 100}%)`, transition: "transform 1s linear" }} />
                   </div>
                   <span className={`text-[9px] tabular-nums shrink-0 ${textFaint}`}>
                     {formatTime(progress)}/{formatTime(duration)}

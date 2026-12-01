@@ -1,5 +1,4 @@
 import { IconCluster } from "@/components/ui/IconCluster";
-import FadeInOnScroll from "@/components/ui/FadeInOnScroll";
 import { socialLinks } from "@/lib/content";
 
 const faviconMap: Record<string, string> = {
@@ -28,7 +27,7 @@ export default function HeroSection() {
 
   const uciIcon = [
     {
-      src: "/images/logos/uci.png",
+      src: "/images/logos/uci.webp",
       alt: "UC Irvine",
       tooltipText: "UC Irvine",
       objectFit: "contain" as const,
@@ -49,23 +48,21 @@ export default function HeroSection() {
   }));
 
   return (
-    <FadeInOnScroll>
-      <section className="space-y-6">
-        <h1 className="text-4xl sm:text-5xl leading-snug tracking-tight">
-          Hi, I&apos;m <IconCluster items={avatarIcon} size={64} />{" "}
-          <strong>Miles Urquidi</strong>.
-        </h1>
-        <p className="text-lg sm:text-xl leading-relaxed text-foreground/90">
-          I&apos;m a CS student at <IconCluster items={uciIcon} />{" "}
-          <strong>UC Irvine</strong>. I love building products that make
-          people&apos;s lives easier, and solve the kinds of problems that save
-          me time so they can help other people too.
-        </p>
-        <p className="text-xl leading-relaxed text-foreground/90">
-          Heres my socials! <IconCluster items={clusterItems} />
-        </p>
-        <hr className="mt-8 border-t border-border" />
-      </section>
-    </FadeInOnScroll>
+    <section className="hero-enter space-y-6">
+      <h1 className="text-4xl sm:text-5xl leading-snug tracking-tight">
+        Hi, I&apos;m <IconCluster items={avatarIcon} size={64} />{" "}
+        <strong>Miles Urquidi</strong>.
+      </h1>
+      <p className="text-lg sm:text-xl leading-relaxed text-foreground/90">
+        I&apos;m a CS student at <IconCluster items={uciIcon} />{" "}
+        <strong>UC Irvine</strong>. I love building products that make
+        people&apos;s lives easier, and solve the kinds of problems that save
+        me time so they can help other people too.
+      </p>
+      <p className="text-xl leading-relaxed text-foreground/90">
+        Heres my socials! <IconCluster items={clusterItems} />
+      </p>
+      <hr className="mt-8 border-t border-border" />
+    </section>
   );
 }

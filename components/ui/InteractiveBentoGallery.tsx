@@ -1,215 +1,17 @@
 "use client"
-import React, { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
+import Image from "next/image"
 import { motion, AnimatePresence } from "framer-motion"
-import { X } from "lucide-react"
-
-export interface MediaItem {
-  id: number
-  type: "image" | "video"
-  title: string
-  desc: string
-  url: string
-  span: string
-  objectPosition?: string
-}
-
-const MediaItemRenderer = ({
-  item,
-  className,
-  onClick,
-  objectPosition,
-  objectFit = "cover",
-}: {
-  item: MediaItem
-  className?: string
-  onClick?: () => void
-  objectPosition?: string
-  objectFit?: "cover" | "contain"
-}) => {
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const [isInView, setIsInView] = useState(false)
-  const [isBuffering, setIsBuffering] = useState(true)
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => entries.forEach((e) => setIsInView(e.isIntersecting)),
-      { root: null, rootMargin: "50px", threshold: 0.1 }
-    )
-    if (videoRef.current) observer.observe(videoRef.current)
-    return () => { if (videoRef.current) observer.unobserve(videoRef.current) }
-  }, [])
-
-  useEffect(() => {
-    let mounted = true
-    const handleVideoPlay = async () => {
-      if (!videoRef.current || !isInView || !mounted) return
-      try {
-        if (videoRef.current.readyState >= 3) {
-          setIsBuffering(false)
-          await videoRef.current.play()
-        } else {
-          setIsBuffering(true)
-          await new Promise<void>((resolve) => {
-            if (videoRef.current) videoRef.current.oncanplay = () => resolve()
-          })
-          if (mounted) {
-            setIsBuffering(false)
-            await videoRef.current.play()
-          }
-        }
-      } catch (error) {
-        console.warn("Video playback failed:", error)
-      }
-    }
-    if (isInView) handleVideoPlay()
-    else if (videoRef.current) videoRef.current.pause()
-    return () => {
-      mounted = false
-      if (videoRef.current) {
-        videoRef.current.pause()
-        videoRef.current.removeAttribute("src")
-        videoRef.current.load()
-      }
-    }
-  }, [isInView])
-
-  if (item.type === "video") {
-    return (
-      <div className={`${className} relative overflow-hidden`}>
-        <video
-          ref={videoRef}
-          className="w-full h-full object-cover"
-          onClick={onClick}
-          playsInline
-          muted
-          loop
-          preload="auto"
-          style={{ opacity: isBuffering ? 0.8 : 1, transition: "opacity 0.2s" }}
-        >
-          <source src={item.url} type="video/mp4" />
-        </video>
-        {isBuffering && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/10">
-            <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-          </div>
-        )}
-      </div>
-    )
-  }
-
-  return (
-    <img
-      src={item.url}
-      alt={item.title}
-      className={`${className} cursor-pointer`}
-      style={{ objectFit, ...(objectPosition ? { objectPosition } : {}) }}
-      onClick={onClick}
-      loading="lazy"
-      decoding="async"
-    />
-  )
-}
-
-const GalleryModal = ({
-  selectedItem,
-  isOpen,
-  onClose,
-  setSelectedItem,
-  mediaItems,
-}: {
-  selectedItem: MediaItem
-  isOpen: boolean
-  onClose: () => void
-  setSelectedItem: (item: MediaItem | null) => void
-  mediaItems: MediaItem[]
-}) => {
-  const [dockPosition, setDockPosition] = useState({ x: 0, y: 0 })
-  if (!isOpen) return null
-
-  return (
-    <>
-      <motion.div
-        initial={{ scale: 0.98 }}
-        animate={{ scale: 1 }}
-        exit={{ scale: 0.98 }}
-        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-        className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-md bg-black/20"
-        onClick={onClose}
-      >
-        <div className="flex items-center justify-center w-full h-full p-8">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={selectedItem.id}
-            className="relative bg-white rounded-2xl overflow-hidden shadow-2xl max-h-[70vh] max-w-[85vw] md:max-w-[50vw]"
-            initial={{ y: 20, scale: 0.97, opacity: 0 }}
-            animate={{ y: 0, scale: 1, opacity: 1, transition: { type: "spring", stiffness: 500, damping: 30, mass: 0.5 } }}
-            exit={{ y: 20, scale: 0.97, opacity: 0, transition: { duration: 0.15 } }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <MediaItemRenderer
-              item={selectedItem}
-              className="block max-h-[70vh] max-w-[85vw] md:max-w-[50vw] w-auto h-auto"
-              objectFit="contain"
-            />
-            <motion.button
-              className="absolute top-3 right-3 p-2 rounded-full bg-gray-200/90 text-gray-700 hover:bg-gray-300/90 backdrop-blur-sm shadow-sm"
-              onClick={onClose}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-            >
-              <X className="w-4 h-4" />
-            </motion.button>
-          </motion.div>
-        </AnimatePresence>
-        </div>
-      </motion.div>
-
-      <motion.div
-        drag
-        dragMomentum={false}
-        dragElastic={0.1}
-        initial={false}
-        animate={{ x: dockPosition.x, y: dockPosition.y }}
-        onDragEnd={(_, info) => setDockPosition((prev) => ({ x: prev.x + info.offset.x, y: prev.y + info.offset.y }))}
-        className="fixed z-50 left-1/2 bottom-4 -translate-x-1/2 touch-none"
-      >
-        <motion.div className="relative rounded-xl bg-sky-400/20 backdrop-blur-xl border border-blue-400/30 shadow-lg cursor-grab active:cursor-grabbing">
-          <div className="flex items-center -space-x-2 px-3 py-2">
-            {mediaItems.map((item, index) => (
-              <motion.div
-                key={item.id}
-                onClick={(e) => { e.stopPropagation(); setSelectedItem(item) }}
-                style={{ zIndex: selectedItem.id === item.id ? 30 : mediaItems.length - index }}
-                className={`relative group w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 flex-shrink-0 rounded-lg overflow-hidden cursor-pointer hover:z-20 ${selectedItem.id === item.id ? "ring-2 ring-white/70 shadow-lg" : "hover:ring-2 hover:ring-white/30"}`}
-                initial={{ rotate: index % 2 === 0 ? -15 : 15 }}
-                animate={{
-                  scale: selectedItem.id === item.id ? 1.2 : 1,
-                  rotate: selectedItem.id === item.id ? 0 : index % 2 === 0 ? -15 : 15,
-                  y: selectedItem.id === item.id ? -8 : 0,
-                }}
-                whileHover={{ scale: 1.3, rotate: 0, y: -10, transition: { type: "spring", stiffness: 400, damping: 25 } }}
-              >
-                <MediaItemRenderer item={item} className="w-full h-full" onClick={() => setSelectedItem(item)} />
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-white/20" />
-                {selectedItem.id === item.id && (
-                  <motion.div layoutId="activeGlow" className="absolute -inset-2 bg-white/20 blur-xl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />
-                )}
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      </motion.div>
-    </>
-  )
-}
+import GalleryModal from "@/components/ui/GalleryModal"
+import type { Photo } from "@/types"
 
 interface InteractiveBentoGalleryProps {
-  mediaItems: MediaItem[]
+  photos: Photo[]
 }
 
-export default function InteractiveBentoGallery({ mediaItems }: InteractiveBentoGalleryProps) {
-  const [selectedItem, setSelectedItem] = useState<MediaItem | null>(null)
-  const [items, setItems] = useState(mediaItems)
+export default function InteractiveBentoGallery({ photos }: InteractiveBentoGalleryProps) {
+  const [selectedItem, setSelectedItem] = useState<Photo | null>(null)
+  const [items, setItems] = useState(photos)
   const [isDragging, setIsDragging] = useState(false)
 
   useEffect(() => {
@@ -226,10 +28,9 @@ export default function InteractiveBentoGallery({ mediaItems }: InteractiveBento
       {selectedItem ? (
         <GalleryModal
           selectedItem={selectedItem}
-          isOpen={true}
           onClose={() => setSelectedItem(null)}
           setSelectedItem={setSelectedItem}
-          mediaItems={items}
+          photos={items}
         />
       ) : (
         <motion.div
@@ -270,11 +71,14 @@ export default function InteractiveBentoGallery({ mediaItems }: InteractiveBento
                 }
               }}
             >
-              <MediaItemRenderer
-                item={item}
-                className="absolute inset-0 w-full h-full"
-                onClick={() => !isDragging && window.innerWidth >= 768 && setSelectedItem(item)}
-                objectPosition={item.objectPosition}
+              <Image
+                src={item.src}
+                alt={item.alt}
+                fill
+                sizes={item.sizes}
+                draggable={false}
+                className="object-cover cursor-pointer"
+                style={{ objectPosition: item.objectPosition }}
               />
               <motion.div
                 className="absolute inset-0 flex flex-col justify-end p-2 sm:p-3 md:p-4"
@@ -282,11 +86,7 @@ export default function InteractiveBentoGallery({ mediaItems }: InteractiveBento
                 whileHover={{ opacity: 1 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="absolute inset-0 flex flex-col justify-end p-2 sm:p-3 md:p-4">
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                  <h3 className="relative text-white text-xs sm:text-sm md:text-base font-medium line-clamp-1">{item.title}</h3>
-                  <p className="relative text-white/70 text-[10px] sm:text-xs md:text-sm mt-0.5 line-clamp-2">{item.desc}</p>
-                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
               </motion.div>
             </motion.div>
           ))}

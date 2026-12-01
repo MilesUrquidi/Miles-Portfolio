@@ -39,6 +39,7 @@ export default function ProjectsSection() {
                 isPrivate={project.isPrivate}
                 date={project.date}
                 image={project.image}
+                imageSizes={i === 0 ? "(min-width: 768px) 624px, 100vw" : "(min-width: 768px) 304px, 100vw"}
                 icon={project.logo || undefined}
                 iconBackground={project.logoBackground}
                 aspectClass={i === 0 ? "aspect-video md:aspect-[32/9]" : "aspect-video"}

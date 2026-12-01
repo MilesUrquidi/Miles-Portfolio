@@ -7,38 +7,26 @@ export default function CustomCursor() {
 
   useEffect(() => {
     const cursor = cursorRef.current
-    if (!cursor) return
+    if (!cursor || window.matchMedia("(pointer: coarse)").matches) return
 
-    if (window.matchMedia("(pointer: coarse)").matches) {
-      cursor.style.display = "none"
-      return
-    }
-
+    // `translate` is handled by the compositor, unlike `left`/`top` which force layout.
     const moveCursor = (e: MouseEvent) => {
-      cursor.style.left = `${e.clientX - 6}px`
-      cursor.style.top = `${e.clientY - 6}px`
+      cursor.style.translate = `${e.clientX - 6}px ${e.clientY - 6}px`
+      cursor.classList.add("visible")
     }
 
-    const addHover = () => cursor.classList.add("hovering")
-    const removeHover = () => cursor.classList.remove("hovering")
-
-    document.addEventListener("mousemove", moveCursor)
-
-    const attachHoverListeners = () => {
-      document.querySelectorAll("a, button, [role='button']").forEach((el) => {
-        el.addEventListener("mouseenter", addHover)
-        el.addEventListener("mouseleave", removeHover)
-      })
+    // One delegated listener also covers elements added after mount.
+    const updateHover = (e: MouseEvent) => {
+      const interactive = (e.target as Element).closest("a, button, [role='button']")
+      cursor.classList.toggle("hovering", interactive !== null)
     }
 
-    attachHoverListeners()
-
-    const observer = new MutationObserver(attachHoverListeners)
-    observer.observe(document.body, { childList: true, subtree: true })
+    document.addEventListener("mousemove", moveCursor, { passive: true })
+    document.addEventListener("mouseover", updateHover, { passive: true })
 
     return () => {
       document.removeEventListener("mousemove", moveCursor)
-      observer.disconnect()
+      document.removeEventListener("mouseover", updateHover)
     }
   }, [])
 

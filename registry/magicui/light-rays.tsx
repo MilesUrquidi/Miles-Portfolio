@@ -102,8 +102,10 @@ export function LightRays({
   const [rays, setRays] = useState<LightRay[]>([])
   const cycleDuration = Math.max(speed, 0.1)
 
+  // Rays are random, so create them after hydration to keep server and client markup equal.
   useEffect(() => {
-    setRays(createRays(count, cycleDuration))
+    const frame = requestAnimationFrame(() => setRays(createRays(count, cycleDuration)))
+    return () => cancelAnimationFrame(frame)
   }, [count, cycleDuration])
 
   return (

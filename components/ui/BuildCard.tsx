@@ -19,6 +19,7 @@ interface BuildCardProps {
   date?: string
   index: number
   image?: string
+  imageSizes?: string
   icon?: string
   iconBackground?: string
   aspectClass?: string
@@ -35,6 +36,7 @@ export default function BuildCard({
   date,
   index,
   image,
+  imageSizes,
   icon,
   iconBackground,
   aspectClass = "aspect-video",
@@ -54,6 +56,7 @@ export default function BuildCard({
           src={image}
           alt={`${name} preview`}
           fill
+          sizes={imageSizes}
           className="object-cover object-center opacity-30 dark:opacity-20 transition-opacity duration-300 group-hover:opacity-80 dark:group-hover:opacity-60"
         />
       )}

@@ -51,3 +51,14 @@ export interface SpotifyData {
   current: SpotifyTrack
   previous?: SpotifyTrack
 }
+
+export interface Photo {
+  id: number
+  src: string
+  alt: string
+  width: number
+  height: number
+  span: string
+  sizes: string
+  objectPosition?: string
+}
